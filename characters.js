@@ -152,3 +152,23 @@ AFRAME.registerComponent('player-gorilla', {
 
 document.querySelector('a-scene')
   .setAttribute('player-gorilla', '');
+AFRAME.registerComponent('gorilla-detail', {
+  tick() {
+    const player = this.el.components['player-gorilla'];
+    if (!player || !player.body) return;
+
+    player.body.object3D.scale.set(0.43, 0.48, 0.29);
+
+    player.arms.forEach(arm => {
+      arm.object3D.scale.x = 0.16;
+      arm.object3D.scale.z = 0.15;
+    });
+
+    player.fists.forEach(fist => {
+      fist.object3D.scale.set(0.19, 0.14, 0.16);
+    });
+  }
+});
+
+document.querySelector('a-scene')
+  .setAttribute('gorilla-detail', '');
