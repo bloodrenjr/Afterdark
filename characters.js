@@ -57,3 +57,98 @@ AFRAME.registerComponent('gorilla-character', {
     }
   }
 });
+AFRAME.registerComponent('player-gorilla', {
+  init() {
+    this.rig = document.querySelector('#rig');
+    this.head = document.querySelector('#camera');
+    this.hands = ['left', 'right'].map(
+      id => document.getElementById(id)
+    );
+
+    this.body = this.part(0.36, 0.46, 0.25);
+    this.arms = this.hands.map(() =>
+      this.part(0.11, 0.5, 0.11)
+    );
+    this.fists = this.hands.map(() =>
+      this.part(0.15, 0.12, 0.14)
+    );
+
+    this.el.sceneEl.addEventListener('enter-vr', () => {
+      this.hands.forEach(hand => {
+        hand.setAttribute('hand-controls', 'model', false);
+      });
+    });
+  },
+
+  part(x, y, z) {
+    const part = document.createElement('a-sphere');
+    part.setAttribute('scale', `${x} ${y} ${z}`);
+    part.setAttribute('material', {
+      color: '#49382c',
+      roughness: 1
+    });
+    part.setAttribute('visible', false);
+    this.rig.appendChild(part);
+    return part;
+  },
+
+  tick() {
+    const vr = this.el.sceneEl.is('vr-mode');
+
+    [this.body, ...this.arms, ...this.fists]
+      .forEach(p => p.object3D.visible = vr);
+
+    if (!vr) return;
+
+    const head = this.head.object3D.position;
+    const direction = new THREE.Vector3(0, 0, -1);
+
+    direction.applyQuaternion(
+      this.head.object3D.quaternion
+    );
+    direction.y = 0;
+    direction.normalize();
+
+    const body = head.clone()
+      .addScaledVector(direction, -0.16);
+
+    body.y -= 0.65;
+    this.body.object3D.position.copy(body);
+
+    const side = new THREE.Vector3(
+      -direction.z, 0, direction.x
+    );
+
+    this.hands.forEach((hand, i) => {
+      const end = hand.object3D.position.clone();
+
+      const shoulder = body.clone()
+        .addScaledVector(side, i === 0 ? -0.32 : 0.32);
+
+      shoulder.y += 0.27;
+
+      const arm = this.arms[i].object3D;
+      const diff = end.clone().sub(shoulder);
+
+      arm.position.copy(shoulder)
+        .addScaledVector(diff, 0.5);
+
+      arm.scale.set(0.12, diff.length() / 2, 0.12);
+
+      if (diff.lengthSq() > 0.0001) {
+        arm.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          diff.normalize()
+        );
+      }
+
+      this.fists[i].object3D.position.copy(end);
+      this.fists[i].object3D.quaternion.copy(
+        hand.object3D.quaternion
+      );
+    });
+  }
+});
+
+document.querySelector('a-scene')
+  .setAttribute('player-gorilla', '');
