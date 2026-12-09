@@ -245,15 +245,11 @@ scene.addEventListener('exit-vr', () => {
 </script>
 <script src="./lobby.js"></script><script src="./gore.js"></script>
 <script src="./combat.js"></script><script src="./characters.js"></script>
-<script>
-document.querySelector('a-scene')
-.addEventListener('loaded', function() {
-  const character = document.createElement('a-entity');
-  character.setAttribute('gorilla-character','');
-  character.setAttribute('position','0 0 -3');
-  this.appendChild(character);
-});
-</script>
+  <a-entity
+  gltf-model="url(./free_rigged_model.glb)"
+  position="0 0 -3"
+  scale="1 1 1">
+</a-entity>
   <script src="./graphics.js"></script>
 </body>
 </html>
