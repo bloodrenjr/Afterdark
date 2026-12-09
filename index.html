@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AFTERDARK</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+
+<script>
+AFRAME.registerComponent('afterdark', {
+  init: function () {
+    this.rig = document.querySelector('#rig');
+    this.monster = document.querySelector('#monster');
+    this.hands = [
+      document.querySelector('#left'),
+      document.querySelector('#right')
+    ];
+    this.previous = [null, null];
+    this.direction = new THREE.Vector3();
+  },
+
+  tick: function (time, delta) {
+    const dt = Math.min(delta / 1000, 0.05);
+    const rig = this.rig.object3D.position;
+    const camera = this.el.camera;
+
+    if (this.el.is('vr-mode') && camera) {
+      camera.getWorldDirection(this.direction);
+      this.direction.y = 0;
+      this.direction.normalize();
+
+      let speed = 0;
+
+      this.hands.forEach((hand, i) => {
+        if (!hand.components['tracked-controls']?.controller) return;
+
+        const p = hand.object3D.position.clone();
+
+        if (this.previous[i]) {
+          speed += Math.abs(p.z - this.previous[i].z);
+        }
+
+        this.previous[i] = p;
+      });
+
+      rig.addScaledVector(
+        this.direction,
+        Math.min(speed * 1.6, dt * 3)
+      );
+    }
+
+    rig.x = THREE.MathUtils.clamp(rig.x, -2.4, 2.4);
+    rig.z = THREE.MathUtils.clamp(rig.z, -39, 2);
+
+    const m = this.monster.object3D.position;
+    const dx = rig.x - m.x;
+    const dz = rig.z - m.z;
+    const distance = Math.hypot(dx, dz);
+
+    if (distance > 0.8) {
+      m.x += dx / distance * dt * 0.85;
+      m.z += dz / distance * dt * 0.85;
+      this.monster.object3D.rotation.y =
+        Math.atan2(dx, dz);
+    } else {
+      rig.set(0, 0, 0);
+      m.set(0, 0, -30);
+    }
+
+    if (rig.z < -38) {
+      rig.set(0, 0, 0);
+      m.set(0, 0, -30);
+    }
+  }
+});
+</script>
+</head>
+
+<body style="margin:0">
+<a-scene afterdark
+  background="color: #050506"
+  fog="type: exponential; color: #050506; density: 0.065">
+
+  <a-entity light="type: ambient; intensity: 0.22">
+  </a-entity>
+
+  <a-entity id="rig">
+    <a-camera position="0 1.6 0">
+      <a-entity light="type: spot; intensity: 2; angle: 35; distance: 16"
+        position="0 0 0">
+      </a-entity>
+    </a-camera>
+
+    <a-entity id="left"
+      hand-controls="hand: left; handModelStyle: lowPoly; color: #383838">
+    </a-entity>
+
+    <a-entity id="right"
+      hand-controls="hand: right; handModelStyle: lowPoly; color: #383838">
+    </a-entity>
+  </a-entity>
+
+  <a-box position="0 -0.15 -19"
+    width="6" height="0.3" depth="44"
+    color="#292929">
+  </a-box>
+
+  <a-box position="-3 1.6 -19"
+    width="0.3" height="3.2" depth="44"
+    color="#343838">
+  </a-box>
+
+  <a-box position="3 1.6 -19"
+    width="0.3" height="3.2" depth="44"
+    color="#343838">
+  </a-box>
+
+  <a-box position="0 3.2 -19"
+    width="6" height="0.2" depth="44"
+    color="#191919">
+  </a-box>
+
+  <a-box position="0 1.6 3"
+    width="6" height="3.2" depth="0.3"
+    color="#222222">
+  </a-box>
+
+  <a-box position="0 1.6 -41"
+    width="6" height="3.2" depth="0.3"
+    color="#222222">
+  </a-box>
+
+  <a-text value="AFTERDARK"
+    position="0 2.5 -4"
+    align="center" color="#b50000"
+    width="8">
+  </a-text>
+
+  <a-text value="REACH THE EXIT"
+    position="0 2 -4"
+    align="center" color="#aaaaaa"
+    width="4">
+  </a-text>
+
+  <a-entity id="monster" position="0 0 -30">
+
+    <a-sphere position="0 1.6 0"
+      radius="0.48" scale="1 1.5 0.7"
+      color="#321919">
+    </a-sphere>
+
+    <a-sphere position="0 2.4 0"
+      radius="0.36" color="#49403c">
+    </a-sphere>
+
+    <a-sphere position="-0.14 2.46 0.31"
+      radius="0.065"
+      material="color: red; emissive: red; emissiveIntensity: 2">
+    </a-sphere>
+
+    <a-sphere position="0.14 2.46 0.31"
+      radius="0.065"
+      material="color: red; emissive: red; emissiveIntensity: 2">
+    </a-sphere>
+
+    <a-cylinder position="-0.65 1.1 0"
+      radius="0.14" height="1.9"
+      rotation="0 0 -15" color="#321919">
+    </a-cylinder>
+
+    <a-cylinder position="0.65 1.1 0"
+      radius="0.14" height="1.9"
+      rotation="0 0 15" color="#321919">
+    </a-cylinder>
+
+    <a-cylinder position="-0.22 0.5 0"
+      radius="0.18" height="1"
+      color="#211515">
+    </a-cylinder>
+
+    <a-cylinder position="0.22 0.5 0"
+      radius="0.18" height="1"
+      color="#211515">
+    </a-cylinder>
+
+  </a-entity>
+
+  <a-text value="EXIT"
+    position="0 2.5 -39"
+    align="center" color="#00ff77"
+    width="6">
+  </a-text>
+
+  <a-entity position="0 2.8 -38"
+    light="type: point; color: green; intensity: 1">
+  </a-entity>
+
+</a-scene>
+
+<script>
+const scene = document.querySelector('a-scene');
+
+for (let z = -5; z >= -35; z -= 6) {
+  const lamp = document.createElement('a-entity');
+  lamp.setAttribute('position', `0 2.9 ${z}`);
+  lamp.setAttribute('light',
+    'type: point; color: #ff2020; intensity: 0.8; distance: 9');
+  scene.appendChild(lamp);
+
+  const pipe = document.createElement('a-cylinder');
+  pipe.setAttribute('position', `-2.7 1.6 ${z}`);
+  pipe.setAttribute('radius', '0.18');
+  pipe.setAttribute('height', '3.2');
+  pipe.setAttribute('color', '#555555');
+  scene.appendChild(pipe);
+
+  const stain = document.createElement('a-circle');
+  stain.setAttribute('position', `1 0.012 ${z}`);
+  stain.setAttribute('rotation', '-90 0 0');
+  stain.setAttribute('radius', '0.7');
+  stain.setAttribute('scale', '1 0.5 1');
+  stain.setAttribute('color', '#420505');
+  scene.appendChild(stain);
+}
+</script>
+</body>
+</html>
