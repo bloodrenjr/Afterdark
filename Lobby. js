@@ -1,180 +1,117 @@
-AFRAME.registerComponent('detailed-lobby', {
-  init() {
-    const scene = this.el;
-    let seed = 42;
+(function () {
+  function buildLobby() {
+    const scene = document.querySelector('a-scene');
+    if (!scene || document.querySelector('#horrorLobby')) return;
 
-    function random() {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    }
-
-    function object(type, pos, attributes) {
-      const el = document.createElement('a-' + type);
-      el.setAttribute('position', pos);
-      Object.entries(attributes).forEach(([key,value]) => {
-        el.setAttribute(key,value);
-      });
-      scene.appendChild(el);
-      return el;
-    }
+    const lobby = document.createElement('a-entity');
+    lobby.id = 'horrorLobby';
+    scene.appendChild(lobby);
 
     function box(x,y,z,w,h,d,color) {
-      return object('box', `${x} ${y} ${z}`, {
-        width:w, height:h, depth:d,
-        color:color, roughness:0.95
+      const e = document.createElement('a-box');
+      e.setAttribute('position', `${x} ${y} ${z}`);
+      e.setAttribute('width', w);
+      e.setAttribute('height', h);
+      e.setAttribute('depth', d);
+      e.setAttribute('material', {
+        color: color,
+        roughness: 0.85,
+        metalness: 0.4
       });
+      lobby.appendChild(e);
+      return e;
     }
 
-    function sign(text,x,y,z) {
-      return object('text',`${x} ${y} ${z}`,{
-        value:text, align:'center',
-        color:'#ffcf88', width:5
-      });
-    }
-
-    // Procedural concrete texture
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 256;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#55514b';
-    ctx.fillRect(0,0,256,256);
-
-    for(let i=0;i<18000;i++){
-      const shade = 45 + random()*65;
-      ctx.fillStyle = `rgba(${shade},${shade},${shade},0.4)`;
-      ctx.fillRect(random()*256,random()*256,3,3);
-    }
-
-    const texture = canvas.toDataURL();
+    scene.setAttribute('fog', {
+      type: 'exponential',
+      color: '#111519',
+      density: 0.045
+    });
 
     // Industrial floor
-    box(0,0.012,0,17.8,0.02,17.8,'#555555')
-      .setAttribute('material',{
-        src:texture, repeat:'8 8', roughness:1
-      });
+    box(0,0.02,0,17.8,0.04,17.8,'#292d30');
 
-    // Rocky cave walls
-    for(let i=0;i<40;i++){
-      const side = i%2 ? -1 : 1;
-      const rock = object('icosahedron',
-        `${side*8.5} ${0.6+random()*2.8} ${-8+random()*16}`,{
-          radius:0.5+random()*0.9,
-          detail:1,
-          color:'#49443e',
-          rotation:`${random()*180} ${random()*180} 0`
-        });
-      rock.setAttribute('material',{
-        src:texture, roughness:1
-      });
+    // Metal wall panels
+    for(let i=-8;i<=8;i+=2){
+      box(i,2,-8.7,1.94,4,0.2,'#343b40');
+      box(i,2,8.7,1.94,4,0.2,'#343b40');
+      box(-8.7,2,i,0.2,4,1.94,'#343b40');
+      box(8.7,2,i,0.2,4,1.94,'#343b40');
     }
 
-    // Ceiling support beams
+    // Ceiling
+    box(0,4,0,17.8,0.2,17.8,'#202428');
+
+    // Support beams
     for(let z=-7;z<=7;z+=3.5){
-      box(0,3.65,z,17.5,0.25,0.35,'#343638');
+      box(-8.4,2,z,0.5,4,0.5,'#17191b');
+      box(8.4,2,z,0.5,4,0.5,'#17191b');
+      box(0,3.8,z,17,0.4,0.5,'#17191b');
+    }
 
-      for(const x of [-8,8]){
-        box(x,1.8,z,0.35,3.6,0.35,'#393b3c');
+    // Emergency lighting
+    for(let z=-6;z<=6;z+=4){
+      const lamp = box(0,3.6,z,1.4,0.12,0.3,'#ff2222');
+
+      lamp.setAttribute('material',{
+        color:'#ff2222',
+        emissive:'#ff0000',
+        emissiveIntensity:0.8
+      });
+
+      const light = document.createElement('a-light');
+      light.setAttribute('type','point');
+      light.setAttribute('color','#ff3333');
+      light.setAttribute('intensity',1.4);
+      light.setAttribute('distance',8);
+      light.setAttribute('position',`0 3.4 ${z}`);
+      lobby.appendChild(light);
+    }
+
+    // Industrial pipes
+    for(let i=0;i<4;i++){
+      const pipe = document.createElement('a-cylinder');
+      pipe.setAttribute('radius',0.12);
+      pipe.setAttribute('height',17);
+      pipe.setAttribute('rotation','90 0 0');
+      pipe.setAttribute('position',`${-7+i*0.4} 3.4 0`);
+      pipe.setAttribute('color','#654638');
+      lobby.appendChild(pipe);
+    }
+
+    // Containment doors
+    for(let x of [-5,0,5]){
+      box(x,1.5,-8.3,2.8,3,0.4,'#111619');
+      box(x-0.65,1.5,-8,1.25,2.8,0.15,'#50585d');
+      box(x+0.65,1.5,-8,1.25,2.8,0.15,'#50585d');
+
+      for(let i=0;i<6;i++){
+        box(x-1.2+i*0.48,0.3,-7.9,
+        0.22,0.25,0.05,
+        i%2?'#111111':'#d6a500');
       }
     }
 
-    // Research laboratory
-    sign('RESEARCH LAB',-5,2.8,-4);
-    box(-5,0.85,-5,4,0.15,1.2,'#777777');
-
-    for(let i=0;i<3;i++){
-      object('cylinder',`${-6.3+i*1.3} 1.5 -5`,{
-        radius:0.3,height:1.1,
-        material:'color:#47aa88; opacity:0.65; transparent:true; emissive:#164b39'
-      });
-      box(-6.3+i*1.3,0.98,-5,0.7,0.2,0.7,'#252525');
+    // Storage crates
+    for(let i=0;i<8;i++){
+      box(6+(i%2)*1.2,0.5,
+      -5+Math.floor(i/2)*2,
+      1,1,1,'#41483b');
     }
 
-    // Cosmetic shop
-    sign('COSMETIC SHOP',5,2.8,-4);
-    box(5,0.8,-5,4,1.6,0.8,'#363636');
-
-    for(let i=0;i<3;i++){
-      object('sphere',`${3.7+i*1.3} 1.9 -5`,{
-        radius:0.32,
-        color:['#784333','#48555a','#b0a49a'][i]
-      });
-    }
-
-    // Mirror display placeholder
-    box(7,1.8,-2,0.15,2.6,2.2,'#202020');
-    box(6.9,1.8,-2,0.04,2.3,1.9,'#839ca5')
-      .setAttribute('material','metalness:0.9; roughness:0.1; color:#839ca5');
-
-    // Cinema area
-    sign('CINEMA',-5,2.8,5);
-    box(-5,2,7.8,5,2.4,0.15,'#171717');
-
-    for(let row=0;row<2;row++){
-      for(let i=0;i<4;i++){
-        const x=-6.8+i*1.2;
-        const z=4+row*1.3;
-        box(x,0.35,z,0.9,0.7,0.8,'#482a2a');
-        box(x,0.85,z-0.35,0.9,0.8,0.15,'#482a2a');
-      }
-    }
-
-    // Training targets
-    sign('MONSTER TRAINING',5,2.8,5);
-
-    for(let i=0;i<3;i++){
-      box(3.5+i*1.5,0.6,7,0.15,1.2,0.15,'#555555');
-      object('cylinder',`${3.5+i*1.5} 1.5 7`,{
-        radius:0.45,height:0.15,
-        rotation:'90 0 0',
-        color:'#a34336'
-      });
-    }
-
-    // Parkour platforms
-    for(let i=0;i<4;i++){
-      box(6,0.2+i*0.3,-0.5+i*1.1,
-        1.4,0.4+i*0.6,0.9,'#5c5142');
-    }
-
-    // Machinery and pipes
-    for(let i=0;i<4;i++){
-      object('cylinder',`${-7+i*0.55} 1.4 0`,{
-        radius:0.17,height:2.8,
-        color:'#80563c'
-      });
-    }
-
-    box(-6,0.7,1,2,1.4,1.2,'#343c39');
-
-    for(let i=0;i<5;i++){
-      box(-6.7+i*0.35,1.1,1.62,
-        0.12,0.12,0.04,'#65bb77')
-        .setAttribute('material',
-          'color:#65bb77; emissive:#65bb77');
-    }
-
-    // Industrial lighting fixtures
-    for(const z of [-5,0,5]){
-      box(0,3.48,z,2.2,0.12,0.35,'#ffddaa')
-        .setAttribute('material',
-          'color:#ffddaa; emissive:#ffcc88; emissiveIntensity:0.8');
-    }
-
-    // Warning stripes
-    for(let i=0;i<12;i++){
-      box(-3+i*0.5,0.035,-7.5,0.25,0.02,0.6,
-        i%2?'#242424':'#c69b35');
-    }
+    console.log('AFTERDARK horror lobby loaded');
   }
-});
 
-function activateLobby(){
-  const scene = document.querySelector('a-scene');
-  if(scene) scene.setAttribute('detailed-lobby','');
-}
+  function start(){
+    const scene = document.querySelector('a-scene');
+    if(!scene) return;
+    if(scene.hasLoaded) buildLobby();
+    else scene.addEventListener('loaded',buildLobby);
+  }
 
-if(document.readyState === 'loading'){
-  document.addEventListener('DOMContentLoaded',activateLobby);
-}else{
-  activateLobby();
-}
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded',start);
+  }else{
+    start();
+  }
+})();
