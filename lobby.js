@@ -115,3 +115,76 @@
     start();
   }
 })();
+(function () {
+  function details() {
+    const scene = document.querySelector('a-scene');
+    if (document.querySelector('#facilityDetails')) return;
+
+    const root = document.createElement('a-entity');
+    root.id = 'facilityDetails';
+    scene.appendChild(root);
+
+    function box(x,y,z,w,h,d,color) {
+      const e = document.createElement('a-box');
+      e.setAttribute('position',`${x} ${y} ${z}`);
+      e.setAttribute('geometry',{
+        primitive:'box',
+        width:w,height:h,depth:d
+      });
+      e.setAttribute('material',{
+        color:color,roughness:0.85
+      });
+      root.appendChild(e);
+      return e;
+    }
+
+    // Reinforced door frames
+    for (const x of [-5,0,5]) {
+      box(x-1.5,1.5,-7.8,0.25,3.2,0.3,'#25282b');
+      box(x+1.5,1.5,-7.8,0.25,3.2,0.3,'#25282b');
+      box(x,3,-7.8,3.2,0.3,0.3,'#25282b');
+
+      for(let i=0;i<10;i++){
+        box(x-1.35+i*0.3,0.2,-7.7,
+          0.28,0.25,0.04,
+          i%2?'#171717':'#c9a322');
+      }
+
+      const sign = document.createElement('a-text');
+      sign.setAttribute('value','CONTAINMENT ZONE');
+      sign.setAttribute('position',`${x} 3.35 -8.1`);
+      sign.setAttribute('align','center');
+      sign.setAttribute('color','#ffb744');
+      sign.setAttribute('width',3.5);
+      root.appendChild(sign);
+    }
+
+    // Floor ventilation grates
+    for(let z=-6;z<=6;z+=3){
+      box(-6,0.05,z,1.4,0.03,1.4,'#111111');
+
+      for(let i=0;i<10;i++){
+        box(-6.6+i*0.13,0.08,z,
+          0.06,0.04,1.4,'#55595c');
+      }
+    }
+
+    // Damaged concrete markings
+    for(let i=0;i<35;i++){
+      const crack = box(
+        Math.random()*16-8,
+        Math.random()*3.5+0.2,
+        8.55,0.025,
+        Math.random()*0.7+0.2,
+        0.015,'#191919'
+      );
+
+      crack.setAttribute('rotation',
+        `0 0 ${Math.random()*100-50}`);
+    }
+  }
+
+  const scene = document.querySelector('a-scene');
+  if(scene.hasLoaded) details();
+  else scene.addEventListener('loaded',details);
+})();
