@@ -1,9 +1,37 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>AFTERDARK</title>
 <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+
+<style>
+body { margin:0; background:#111; touch-action:none; }
+#controls {
+  position:fixed;
+  bottom:25px;
+  left:20px;
+  z-index:999;
+  text-align:center;
+}
+button {
+  background:#222d;
+  color:white;
+  border:1px solid #888;
+  border-radius:12px;
+  padding:18px;
+  margin:3px;
+  font-size:20px;
+  touch-action:none;
+}
+#vr {
+  position:fixed;
+  right:15px;
+  bottom:25px;
+  z-index:999;
+}
+</style>
+
 <script>
 AFRAME.registerComponent('game', {
   init() {
@@ -18,49 +46,110 @@ AFRAME.registerComponent('game', {
       Math.abs(p.z) > 8.7;
   }
 });
+
+AFRAME.registerComponent('phone-movement', {
+  init() {
+    this.direction = new THREE.Vector3();
+    this.keys = {};
+
+    document.querySelectorAll('[data-move]').forEach(b => {
+      b.onpointerdown = e => {
+        e.preventDefault();
+        b.setPointerCapture(e.pointerId);
+        this.keys[b.dataset.move] = true;
+      };
+      b.onpointerup = b.onpointercancel = () => {
+        this.keys[b.dataset.move] = false;
+      };
+    });
+  },
+
+  tick(t, ms) {
+    const scene = this.el.sceneEl;
+    if (scene.is('vr-mode')) return;
+
+    const camera = document.querySelector('#camera');
+    if (!camera) return;
+
+    camera.object3D.getWorldDirection(this.direction);
+    this.direction.y = 0;
+    this.direction.normalize();
+
+    const side = new THREE.Vector3(
+      this.direction.z, 0, -this.direction.x
+    );
+
+    const speed = Math.min(ms / 1000, 0.05) * 3;
+    const p = this.el.object3D.position;
+
+    if (this.keys.forward)
+      p.addScaledVector(this.direction, -speed);
+    if (this.keys.back)
+      p.addScaledVector(this.direction, speed);
+    if (this.keys.left)
+      p.addScaledVector(side, -speed);
+    if (this.keys.right)
+      p.addScaledVector(side, speed);
+
+    p.x = THREE.MathUtils.clamp(p.x,-8.4,8.4);
+    p.z = THREE.MathUtils.clamp(p.z,-8.4,8.4);
+  }
+});
 </script>
+
 <script src="./movement.js"></script>
 </head>
-<body>
-<a-scene game afterdark-movement
-background="color: #080808"
-fog="type: exponential; color: #080808; density: 0.035">
 
-<a-entity light="type: ambient; intensity: 0.3">
+<body>
+
+<div id="controls">
+  <button data-move="forward">↑</button><br>
+  <button data-move="left">←</button>
+  <button data-move="back">↓</button>
+  <button data-move="right">→</button>
+</div>
+
+<button id="vr">ENTER VR</button>
+
+<a-scene game afterdark-movement
+vr-mode-ui="enabled:false"
+background="color:#202020">
+
+<a-entity light="type:ambient; intensity:1">
+</a-entity>
+
+<a-entity position="0 3.5 0"
+light="type:point; intensity:2; color:#ffddaa">
 </a-entity>
 
 <a-box position="0 -0.15 0"
 width="18" height="0.3" depth="18"
-color="#343434"></a-box>
+color="#555555"></a-box>
 
 <a-box position="0 4 0"
 width="18" height="0.3" depth="18"
-color="#222222"></a-box>
+color="#333333"></a-box>
 
 <a-box position="-9 2 0"
 width="0.3" height="4" depth="18"
-color="#454545"></a-box>
+color="#666666"></a-box>
 
 <a-box position="9 2 0"
 width="0.3" height="4" depth="18"
-color="#454545"></a-box>
+color="#666666"></a-box>
 
 <a-box position="0 2 -9"
 width="18" height="4" depth="0.3"
-color="#454545"></a-box>
+color="#555555"></a-box>
 
 <a-box position="0 2 9"
 width="18" height="4" depth="0.3"
-color="#454545"></a-box>
+color="#555555"></a-box>
 
-<a-entity position="0 3.7 -3"
-light="type: point; color: #ffcc99; intensity: 2"
-animation="property: light.intensity; from: 2; to: 0.3; dur: 180; loop: true; dir: alternate">
-</a-entity>
-
-<a-entity position="0 3 5"
-light="type: point; color: #ff2222; intensity: 1.5">
-</a-entity>
+<a-text value="AFTERDARK"
+position="0 3.2 -8.7"
+align="center" color="#ff3333"
+width="15"></a-text>
 
 <a-cylinder position="-8 3.4 0"
 rotation="90 0 0"
@@ -72,14 +161,9 @@ rotation="90 0 0"
 radius="0.18" height="17"
 color="#70452c"></a-cylinder>
 
-<a-text value="AFTERDARK"
-position="0 3.2 -8.7"
-align="center" color="#ff2222"
-width="15"></a-text>
-
 <a-box position="-5 1.4 -8.6"
 width="3" height="2.8" depth="0.3"
-color="#242424"></a-box>
+color="#222222"></a-box>
 
 <a-text value="SURVIVAL"
 position="-5 2.4 -8.3"
@@ -88,7 +172,7 @@ width="5"></a-text>
 
 <a-box position="0 1.4 -8.6"
 width="3" height="2.8" depth="0.3"
-color="#242424"></a-box>
+color="#222222"></a-box>
 
 <a-text value="BE THE MONSTER"
 position="0 2.4 -8.3"
@@ -97,7 +181,7 @@ width="5"></a-text>
 
 <a-box position="5 1.4 -8.6"
 width="3" height="2.8" depth="0.3"
-color="#242424"></a-box>
+color="#222222"></a-box>
 
 <a-text value="SANDBOX"
 position="5 2.4 -8.3"
@@ -110,7 +194,7 @@ color="#292929"></a-box>
 
 <a-box position="-7 1.9 -3"
 width="1.5" height="0.8" depth="0.2"
-material="color: #003322; emissive: #006633">
+material="color:#003322; emissive:#006633">
 </a-box>
 
 <a-text value="PRIVATE ROOMS"
@@ -118,18 +202,47 @@ position="-7 1.9 -2.85"
 align="center" color="#00ff88"
 width="2"></a-text>
 
-<a-entity id="rig">
-<a-camera position="0 1.6 0"
-wasd-controls="enabled: false">
+<a-entity id="rig" phone-movement>
+
+<a-camera id="camera"
+position="0 1.6 0"
+wasd-controls="enabled:false"
+look-controls="magicWindowTrackingEnabled:false; touchEnabled:true">
 </a-camera>
 
 <a-entity id="left"
-hand-controls="hand: left"></a-entity>
+hand-controls="hand:left"></a-entity>
 
 <a-entity id="right"
-hand-controls="hand: right"></a-entity>
-</a-entity>
+hand-controls="hand:right"></a-entity>
 
+</a-entity>
 </a-scene>
+
+<script>
+const scene = document.querySelector('a-scene');
+const controls = document.getElementById('controls');
+const vr = document.getElementById('vr');
+
+vr.onclick = async () => {
+  if (!navigator.xr ||
+      !(await navigator.xr.isSessionSupported('immersive-vr'))) {
+    alert('Use your Quest headset to enter VR');
+    return;
+  }
+  scene.enterVR();
+};
+
+scene.addEventListener('enter-vr', () => {
+  controls.style.display = 'none';
+  vr.style.display = 'none';
+});
+
+scene.addEventListener('exit-vr', () => {
+  controls.style.display = 'block';
+  vr.style.display = 'block';
+});
+</script>
+
 </body>
 </html>
