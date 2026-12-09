@@ -1,190 +1,123 @@
 (function () {
-  function buildLobby() {
+  function build() {
     const scene = document.querySelector('a-scene');
-    if (!scene || document.querySelector('#horrorLobby')) return;
-
     const lobby = document.createElement('a-entity');
-    lobby.id = 'horrorLobby';
+    lobby.id = 'modernLobby';
     scene.appendChild(lobby);
+
+    scene.removeAttribute('fog');
+
+    // Remove old room decorations and lighting
+    Array.from(scene.children).forEach(el => {
+      if (el === lobby || el.id === 'rig') return;
+      if (el.matches('a-box,a-cylinder,a-text,a-light') ||
+          el.hasAttribute('light')) {
+        el.remove();
+      }
+    });
 
     function box(x,y,z,w,h,d,color) {
       const e = document.createElement('a-box');
-      e.setAttribute('position', `${x} ${y} ${z}`);
-      e.setAttribute('width', w);
-      e.setAttribute('height', h);
-      e.setAttribute('depth', d);
-      e.setAttribute('material', {
-        color: color,
-        roughness: 0.85,
-        metalness: 0.4
+      e.setAttribute('position',`${x} ${y} ${z}`);
+      e.setAttribute('width',w);
+      e.setAttribute('height',h);
+      e.setAttribute('depth',d);
+      e.setAttribute('material',{
+        color,roughness:0.8
       });
       lobby.appendChild(e);
       return e;
     }
 
-    scene.setAttribute('fog', {
-      type: 'exponential',
-      color: '#111519',
-      density: 0.045
-    });
-
-    // Industrial floor
-    box(0,0.02,0,17.8,0.04,17.8,'#292d30');
-
-    // Metal wall panels
-    for(let i=-8;i<=8;i+=2){
-      box(i,2,-8.7,1.94,4,0.2,'#343b40');
-      box(i,2,8.7,1.94,4,0.2,'#343b40');
-      box(-8.7,2,i,0.2,4,1.94,'#343b40');
-      box(8.7,2,i,0.2,4,1.94,'#343b40');
+    function text(value,x,y,z,width,color='#ffffff'){
+      const e = document.createElement('a-text');
+      e.setAttribute('value',value);
+      e.setAttribute('position',`${x} ${y} ${z}`);
+      e.setAttribute('align','center');
+      e.setAttribute('width',width);
+      e.setAttribute('color',color);
+      lobby.appendChild(e);
     }
 
-    // Ceiling
-    box(0,4,0,17.8,0.2,17.8,'#202428');
-
-    // Support beams
-    for(let z=-7;z<=7;z+=3.5){
-      box(-8.4,2,z,0.5,4,0.5,'#17191b');
-      box(8.4,2,z,0.5,4,0.5,'#17191b');
-      box(0,3.8,z,17,0.4,0.5,'#17191b');
+    // Wooden flooring
+    for(let i=0;i<36;i++){
+      box(-8.75+i*0.5,-0.05,0,
+        0.495,0.1,18,
+        i%2?'#987654':'#a58361');
     }
 
-    // Emergency lighting
-    for(let z=-6;z<=6;z+=4){
-      const lamp = box(0,3.6,z,1.4,0.12,0.3,'#ff2222');
+    // Modern walls
+    box(0,2,-9,18,4,0.3,'#a8adb2');
+    box(0,2,9,18,4,0.3,'#a8adb2');
+    box(-9,2,0,0.3,4,18,'#a8adb2');
+    box(9,2,0,0.3,4,18,'#a8adb2');
+    box(0,4,0,18,0.2,18,'#e6e6e6');
 
-      lamp.setAttribute('material',{
-        color:'#ff2222',
-        emissive:'#ff0000',
-        emissiveIntensity:0.8
-      });
+    // Comfortable lighting
+    const ambient = document.createElement('a-light');
+    ambient.setAttribute('type','ambient');
+    ambient.setAttribute('intensity',0.9);
+    lobby.appendChild(ambient);
 
+    for(const z of [-5,0,5]){
       const light = document.createElement('a-light');
       light.setAttribute('type','point');
-      light.setAttribute('color','#ff3333');
-      light.setAttribute('intensity',1.4);
-      light.setAttribute('distance',8);
-      light.setAttribute('position',`0 3.4 ${z}`);
+      light.setAttribute('position',`0 3.7 ${z}`);
+      light.setAttribute('color','#fff0dd');
+      light.setAttribute('intensity',0.8);
+      light.setAttribute('distance',12);
       lobby.appendChild(light);
+
+      box(0,3.85,z,6,0.08,0.2,'#ffffff');
     }
 
-    // Industrial pipes
-    for(let i=0;i<4;i++){
-      const pipe = document.createElement('a-cylinder');
-      pipe.setAttribute('radius',0.12);
-      pipe.setAttribute('height',17);
-      pipe.setAttribute('rotation','90 0 0');
-      pipe.setAttribute('position',`${-7+i*0.4} 3.4 0`);
-      pipe.setAttribute('color','#654638');
-      lobby.appendChild(pipe);
+    // Game mode entrances
+    const modes = [
+      'SURVIVAL',
+      'BE THE MONSTER',
+      'SANDBOX'
+    ];
+
+    modes.forEach((mode,i)=>{
+      const x = -5+i*5;
+      box(x,1.4,-8.7,3,2.8,0.25,'#30363d');
+      box(x,3,-8.5,3.5,0.45,0.2,'#171b20');
+      text(mode,x,3,-8.35,4);
+    });
+
+    text('AFTERDARK',0,3.65,-8.7,12);
+
+    // Cosmetic shop
+    box(6,1,-4,4,2,0.4,'#33383d');
+    text('COSMETICS',6,2.7,-3.7,5);
+
+    for(let i=0;i<3;i++){
+      box(4.7+i*1.3,0.5,-2.5,
+        1,1,1,'#d4d4d4');
     }
 
-    // Containment doors
-    for(let x of [-5,0,5]){
-      box(x,1.5,-8.3,2.8,3,0.4,'#111619');
-      box(x-0.65,1.5,-8,1.25,2.8,0.15,'#50585d');
-      box(x+0.65,1.5,-8,1.25,2.8,0.15,'#50585d');
-
-      for(let i=0;i<6;i++){
-        box(x-1.2+i*0.48,0.3,-7.9,
-        0.22,0.25,0.05,
-        i%2?'#111111':'#d6a500');
-      }
+    // Lounge sofas
+    for(const z of [2,5]){
+      box(-6,0.4,z,3.5,0.6,1.3,'#343b45');
+      box(-6,0.9,z+0.5,3.5,0.9,0.3,'#343b45');
+      box(-7.6,0.7,z,0.3,0.6,1.3,'#343b45');
+      box(-4.4,0.7,z,0.3,0.6,1.3,'#343b45');
     }
 
-    // Storage crates
-    for(let i=0;i<8;i++){
-      box(6+(i%2)*1.2,0.5,
-      -5+Math.floor(i/2)*2,
-      1,1,1,'#41483b');
-    }
+    // Private room computer
+    box(5,0.85,5,3,1.7,1,'#555555');
+    box(5,2,5,1.8,1,0.15,'#111820');
+    text('PRIVATE ROOMS',5,2,5.1,2.5,'#77ffbb');
 
-    console.log('AFTERDARK horror lobby loaded');
-  }
+    // Mirror frame placeholder
+    box(-5,1.8,-8.6,3,3,0.15,'#71818c');
 
-  function start(){
-    const scene = document.querySelector('a-scene');
-    if(!scene) return;
-    if(scene.hasLoaded) buildLobby();
-    else scene.addEventListener('loaded',buildLobby);
-  }
-
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded',start);
-  }else{
-    start();
-  }
-})();
-(function () {
-  function details() {
-    const scene = document.querySelector('a-scene');
-    if (document.querySelector('#facilityDetails')) return;
-
-    const root = document.createElement('a-entity');
-    root.id = 'facilityDetails';
-    scene.appendChild(root);
-
-    function box(x,y,z,w,h,d,color) {
-      const e = document.createElement('a-box');
-      e.setAttribute('position',`${x} ${y} ${z}`);
-      e.setAttribute('geometry',{
-        primitive:'box',
-        width:w,height:h,depth:d
-      });
-      e.setAttribute('material',{
-        color:color,roughness:0.85
-      });
-      root.appendChild(e);
-      return e;
-    }
-
-    // Reinforced door frames
-    for (const x of [-5,0,5]) {
-      box(x-1.5,1.5,-7.8,0.25,3.2,0.3,'#25282b');
-      box(x+1.5,1.5,-7.8,0.25,3.2,0.3,'#25282b');
-      box(x,3,-7.8,3.2,0.3,0.3,'#25282b');
-
-      for(let i=0;i<10;i++){
-        box(x-1.35+i*0.3,0.2,-7.7,
-          0.28,0.25,0.04,
-          i%2?'#171717':'#c9a322');
-      }
-
-      const sign = document.createElement('a-text');
-      sign.setAttribute('value','CONTAINMENT ZONE');
-      sign.setAttribute('position',`${x} 3.35 -8.1`);
-      sign.setAttribute('align','center');
-      sign.setAttribute('color','#ffb744');
-      sign.setAttribute('width',3.5);
-      root.appendChild(sign);
-    }
-
-    // Floor ventilation grates
-    for(let z=-6;z<=6;z+=3){
-      box(-6,0.05,z,1.4,0.03,1.4,'#111111');
-
-      for(let i=0;i<10;i++){
-        box(-6.6+i*0.13,0.08,z,
-          0.06,0.04,1.4,'#55595c');
-      }
-    }
-
-    // Damaged concrete markings
-    for(let i=0;i<35;i++){
-      const crack = box(
-        Math.random()*16-8,
-        Math.random()*3.5+0.2,
-        8.55,0.025,
-        Math.random()*0.7+0.2,
-        0.015,'#191919'
-      );
-
-      crack.setAttribute('rotation',
-        `0 0 ${Math.random()*100-50}`);
-    }
+    // Leaderboard
+    box(5,2,8.6,4,2.5,0.2,'#222831');
+    text('LEADERBOARD',5,2.9,8.45,4);
   }
 
   const scene = document.querySelector('a-scene');
-  if(scene.hasLoaded) details();
-  else scene.addEventListener('loaded',details);
+  if(scene.hasLoaded) build();
+  else scene.addEventListener('loaded',build);
 })();
