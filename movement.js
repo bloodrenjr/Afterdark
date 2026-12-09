@@ -1,51 +1,62 @@
 AFRAME.registerComponent('afterdark-movement', {
   init() {
-    this.previous = [null, null];
-    this.velocity = new THREE.Vector3();
+    this.previous = {};
   },
 
   tick(time, delta) {
-    const game = this.el.components.game;
-    if (!game) return;
+    const scene = this.el;
+    const session = scene.renderer?.xr.getSession();
+    const frame = scene.frame;
+    const space = scene.renderer?.xr.getReferenceSpace();
+    const rig = document.querySelector('#rig')?.object3D;
 
-    const dt = Math.min(delta / 1000, 0.035);
-    const session = this.el.renderer.xr.getSession();
-    if (!session || !dt) return;
+    if (!session || !frame || !space || !rig) {
+      this.previous = {};
+      return;
+    }
 
-    const rig = game.rig;
+    const dt = Math.min(delta / 1000, 0.04);
     const push = new THREE.Vector3();
     let contacts = 0;
 
-    for (let i = 0; i < 2; i++) {
-      const hand = game.hands[i];
-      const position = hand.position.clone();
-      const world = hand.getWorldPosition(
-        new THREE.Vector3()
-      );
-      const hit = game.contact(world);
-      const previous = this.previous[i];
+    for (const source of session.inputSources) {
+      if (!source.gripSpace) continue;
 
-      if (hit && previous) {
-        push.add(previous.clone().sub(position));
+      const pose = frame.getPose(source.gripSpace, space);
+      if (!pose) continue;
+
+      const p = pose.transform.position;
+      const hand = new THREE.Vector3(p.x, p.y, p.z);
+      const old = this.previous[source.handedness];
+
+      const world = hand.clone().add(rig.position);
+
+      if (old && (
+        world.y < 0.75 ||
+        Math.abs(world.x) > 8.3 ||
+        Math.abs(world.z) > 8.3
+      )) {
+        push.add(old.clone().sub(hand));
         contacts++;
       }
 
-      this.previous[i] = position;
+      this.previous[source.handedness] = hand;
     }
 
-    if (contacts) {
+    if (contacts > 0) {
       push.divideScalar(contacts);
-      push.clampLength(0, 6 * dt);
+      push.multiplyScalar(1.5);
+      push.y = 0;
+      push.clampLength(0, 4 * dt);
       rig.position.add(push);
-      this.velocity.copy(push).divideScalar(dt);
-    } else {
-      this.velocity.y -= 9.8 * dt;
-      rig.position.addScaledVector(this.velocity, dt);
     }
 
-    if (rig.position.y < 0) {
-      rig.position.y = 0;
-      this.velocity.y = 0;
-    }
+    rig.position.x = THREE.MathUtils.clamp(
+      rig.position.x, -8.2, 8.2
+    );
+
+    rig.position.z = THREE.MathUtils.clamp(
+      rig.position.z, -8.2, 8.2
+    );
   }
 });
